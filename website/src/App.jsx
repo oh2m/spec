@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import FileValidator from "./components/FileValidator";
 import PatternExplorer from "./components/PatternExplorer";
 import FileGenerator from "./components/FileGenerator";

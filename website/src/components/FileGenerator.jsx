@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { generateOH2M, sha256 } from "../utils/oh2mParser";
 import { DOMAINS, getQuestion } from "../questionsData";
 import { Clipboard, Download, Plus, Trash2, Check, Sparkles, Sliders, Upload } from "lucide-react";
@@ -95,7 +95,9 @@ export default function FileGenerator() {
   // generated file always carries a verifiable integrity hash (added
   // 2026-06-10; previously a stale hardcoded hash shipped in every file
   // until the user clicked Recalculate).
-  useEffect(() => {
+  const [syncedHash, setSyncedHash] = useState(null);
+  if (syncedHash !== payloadHash) {
+    setSyncedHash(payloadHash);
     setL3Lines(prev => {
       let changed = false;
       const next = prev.map(line => {
@@ -107,7 +109,7 @@ export default function FileGenerator() {
       });
       return changed ? next : prev;
     });
-  }, [payloadHash]);
+  }
 
   // Handle Layer 1 Input Changes
   const handleL1Change = (e) => {
@@ -186,7 +188,7 @@ export default function FileGenerator() {
     // The payload is everything up to the ---oh2m-end--- line
     const lines = fileWithoutL3.split(/\r?\n/);
     const endIdx = lines.findIndex(l => l.trim() === "---oh2m-end---");
-    let payload = "";
+    let payload;
     if (endIdx !== -1) {
       payload = lines.slice(0, endIdx).join("\n") + "\n";
     } else {
