@@ -81,3 +81,13 @@ test("the spec's worked example decodes to Yes, No, Yes", () => {
   assert.deepEqual(result.layer2.chunks[0].decodedValues, { 1: 1, 2: 0, 3: 1 });
   assert.equal(sample.match(/sha256: (\w+)/)[1], nodeHash(sample.split("[LAYER:3]")[0]));
 });
+
+test("an unknown version is flagged and Layer 2 is not decoded", () => {
+  for (const header of ["---oh2m-v0.2---", "---oh2m-v1.0-beta---"]) {
+    const result = parseOH2M(good.replace("---oh2m-v0.1.1---", header));
+    assert.equal(result.status, "UNKNOWN_VERSION");
+    assert.equal(result.layer2, null);
+    assert.equal(result.layer1.name, "A");
+    assert.match(result.errors[0], /only knows 0\.1\.1/);
+  }
+});

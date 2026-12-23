@@ -102,6 +102,8 @@ function findFieldErrors(layer2) {
 /**
  * Parse an .oh2m file content string
  */
+const SUPPORTED_VERSION = "0.1.1";
+
 export function parseOH2M(fileContent) {
   const result = {
     isValid: false,
@@ -135,9 +137,14 @@ export function parseOH2M(fileContent) {
   }
 
   // Extract version from header e.g. "---oh2m-v0.1.1---"
-  const headerMatch = lines[headerIdx].match(/---oh2m-v([0-9.]+)---/);
+  const headerMatch = lines[headerIdx].match(/---oh2m-v(.*?)---/);
   if (headerMatch) {
     result.version = headerMatch[1];
+  }
+  // Another version may decode bits differently, so Layer 2 is left undecoded.
+  const knownVersion = headerMatch?.[1] === SUPPORTED_VERSION;
+  if (!knownVersion) {
+    result.errors.push(`This file says version "${headerMatch?.[1] ?? "unreadable"}". This reader only knows ${SUPPORTED_VERSION}, so Layer 2 was not decoded.`);
   }
 
   // Extract layers
@@ -172,7 +179,7 @@ export function parseOH2M(fileContent) {
   }
 
   // Parse Layer 2
-  if (l2Start !== -1 && l2End !== -1 && l2End > l2Start) {
+  if (knownVersion && l2Start !== -1 && l2End !== -1 && l2End > l2Start) {
     const l2Data = {
       declaredManifest: "",
       calculatedManifestMSB: "",
@@ -337,6 +344,10 @@ export function parseOH2M(fileContent) {
   } else {
     result.isValid = false;
     result.status = "INVALID"; // Formatting errors
+  }
+  if (!knownVersion) {
+    result.isValid = false;
+    result.status = "UNKNOWN_VERSION";
   }
 
   return result;
