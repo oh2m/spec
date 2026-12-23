@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { parseOH2M, sha256 } from "../utils/oh2mParser";
 import { getQuestion, DOMAINS } from "../questionsData";
-import { Upload, AlertCircle, CheckCircle, HelpCircle, FileText, Clipboard, Lock, ExternalLink, Copy, Check, Download } from "lucide-react";
+import { Upload, AlertCircle, CheckCircle, FileText, Clipboard, Lock, ExternalLink, Copy, Check, Download } from "lucide-react";
 
 const SAMPLE_VALID_FILE = `---oh2m-v0.1.1---
 [LAYER:1]
@@ -46,7 +46,6 @@ bits: 10100000000000000000000000000000000000000000000000000000000000000000000000
 
 export default function FileValidator() {
   const [fileText, setFileText] = useState("");
-  const [parsedResult, setParsedResult] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [copiedKeyIndex, setCopiedKeyIndex] = useState(null);
 
@@ -56,15 +55,11 @@ export default function FileValidator() {
     setTimeout(() => setCopiedKeyIndex(null), 2000);
   };
 
-  useEffect(() => {
-    // Auto-parse on text change
-    if (fileText.trim()) {
-      const parsed = parseOH2M(fileText);
-      setParsedResult(parsed);
-    } else {
-      setParsedResult(null);
-    }
-  }, [fileText]);
+  // Auto-parse on text change
+  const parsedResult = useMemo(
+    () => (fileText.trim() ? parseOH2M(fileText) : null),
+    [fileText]
+  );
 
   // Load a sample
   const handleLoadSample = (type) => {
@@ -406,7 +401,7 @@ export default function FileValidator() {
               {parsedResult.layer3 && (() => {
                 const lines = fileText.split(/\r?\n/);
                 const l3Idx = lines.findIndex(l => l.trim() === "[LAYER:3]");
-                let payload = "";
+                let payload;
                 if (l3Idx !== -1) {
                   payload = lines.slice(0, l3Idx).join("\n") + "\n";
                 } else {

@@ -289,7 +289,7 @@ export function parseOH2M(fileContent) {
         : hexToBitsLSB(chunk.maskHex);
 
       const patternKey = chunk.patternId.toString();
-      let defaultBits = [];
+      let defaultBits;
       if (patternKey === "0") {
         defaultBits = new Array(256).fill(0);
       } else {

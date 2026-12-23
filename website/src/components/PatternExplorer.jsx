@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import patternsData from "../patterns.json";
 import { DOMAINS, getQuestion } from "../questionsData";
 import { Search, Info, Grid, List, Shield, HelpCircle } from "lucide-react";
