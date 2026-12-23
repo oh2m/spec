@@ -52,6 +52,8 @@ Plain text can always be edited, and so can the rest of the file. The Layer 2 ma
 
 ### **What each layer protects.**
 
+There are three tiers. Layer 1 is readable by people. Layer 2 is readable by software or AI that has the matching question list. Layer 3, when encrypted, is unreadable by anyone, person or AI, without the key.
+
 | **Layer** | **Who can read it** | **What it is for** |
 | --- | --- | --- |
 | 1 | Anyone with the file | Open information |
