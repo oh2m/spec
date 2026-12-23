@@ -145,6 +145,16 @@ An Open Heart File is a plain text file with the extension .oh2m, divided into t
 
 `---oh2m-end---`
 
+## **2.3 Version Number**
+
+The first line of every file states the spec version it was written to, in the form `---oh2m-v<version>---`. For this specification the version is 0.1.1.
+
+*   Writers must put the version they followed in this line.
+*   Readers should check it before decoding. If a reader does not know the version, it should say so rather than assume that its own rules apply, especially for Layer 2.
+*   A later version that changes how bits are decoded must use a new version number.
+*   The specification for every released version stays published, in its own file named with the version (for example `spec/OH2M-Specification-v0.1.1.md`). A newer specification is added beside it, not written over it.
+*   A file is always read by the rules of the version on its first line, even when a newer version exists. Readers should keep support for earlier versions.
+
 # **3. Layer 1 — Open Data**
 
 ## **3.1 Purpose**
@@ -396,6 +406,8 @@ Layer 3 is the off-grid escape hatch for data that is too sensitive, too complex
 
 | **IMPORTANT** | OH2M does not govern Layer 3. The standard only defines how a Layer 3 block is signaled and delimited. The cryptographic method, key management, and data structure inside Layer 3 are entirely the responsibility of the implementer. |
 | --- | --- |
+
+**Layer 3 is optional.** A file without it is complete and valid. The `sha256:` line written by the File Generator is one example of what Layer 3 can hold: a checksum of Layers 1 and 2, useful for noticing that they changed. It does not cover Layer 3 itself, and it does not prove who made the file. Implementers may use Layer 3 for any other purpose.
 
 ## **5.2 Per-Person Keys**
 
