@@ -397,6 +397,8 @@ Layer 3 is the off-grid escape hatch for data that is too sensitive, too complex
 | **IMPORTANT** | OH2M does not govern Layer 3. The standard only defines how a Layer 3 block is signaled and delimited. The cryptographic method, key management, and data structure inside Layer 3 are entirely the responsibility of the implementer. |
 | --- | --- |
 
+**Layer 3 is optional.** A file without it is complete and valid. The `sha256:` line written by the File Generator is one example of what Layer 3 can hold: a checksum of Layers 1 and 2, useful for noticing that they changed. It does not cover Layer 3 itself, and it does not prove who made the file. Implementers may use Layer 3 for any other purpose.
+
 ## **5.2 Per-Person Keys**
 
 Each person should have a unique Layer 3 key. This limits the blast radius of any breach — cracking one person's Layer 3 key reveals nothing about anyone else's file.
