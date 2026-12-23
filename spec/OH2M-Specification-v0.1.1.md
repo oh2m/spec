@@ -152,6 +152,8 @@ The first line of every file states the spec version it was written to, in the f
 *   Writers must put the version they followed in this line.
 *   Readers should check it before decoding. If a reader does not know the version, it should say so rather than assume that its own rules apply, especially for Layer 2.
 *   A later version that changes how bits are decoded must use a new version number.
+*   The specification for every released version stays published, in its own file named with the version (for example `spec/OH2M-Specification-v0.1.1.md`). A newer specification is added beside it, not written over it.
+*   A file is always read by the rules of the version on its first line, even when a newer version exists. Readers should keep support for earlier versions.
 
 # **3. Layer 1 — Open Data**
 
