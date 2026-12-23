@@ -66,7 +66,7 @@ Every chunk declares a **mask** — a 64 hex character / 256-bit field indicatin
 
 Every field in Layer 2 is **256 bits / 64 hex characters**, position 0 always reserved. One rule, applied everywhere. Inspired by IPv4. Questions are numbered 1–255, with Question N stored exactly at bit position N. Position 0 is reserved.
 
-Question definitions may include a V flag indicating storage inversion; this lets question authors keep natural question phrasing while controlling bit polarity. See spec Section 4.8 for details.
+A pattern bit of 1 means the stored bit is the inverse of the answer. See spec Section 4.12 for the rule and a worked example.
 
 ### Patterns 1–16 — OH2M Open Reference
 Community-ratified questions covering health and fitness. **Any reader with this spec can decode them.** 16 patterns × 255 bits = 4,080 open questions across:

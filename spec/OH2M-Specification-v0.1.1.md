@@ -192,7 +192,7 @@ Implementers may add custom fields prefixed with their platform name:
 
 ## **4.1 Purpose**
 
-Layer 2 is a universal open binary broadcasting system. It encodes boolean information as 255-bit chunks, each addressed by a pattern number. The pattern defines only the positional ordering of the 255 bits. The questions mapped to those positions are the private agreement between sender and receiver — completely separate from the pattern itself.
+Layer 2 is a universal open binary broadcasting system. It encodes boolean information as 255-bit chunks, each addressed by a pattern number. The pattern defines which of the 255 bits are stored inverted (see 4.12). The questions mapped to those positions are the private agreement between sender and receiver — completely separate from the pattern itself.
 
 | **KEY INSIGHT** | OH2M owns the patterns. Senders own the questions. They are completely independent. The same pattern used by two senders with different question keys produces entirely different information from identical bit strings. |
 | --- | --- |
@@ -209,9 +209,9 @@ Layer 2 is a universal open binary broadcasting system. It encodes boolean infor
 
 ## **4.3 Patterns and Questions Are Decoupled**
 
-A pattern is purely a positional key — a permutation that says read the bits in this order. It contains no questions, no domain knowledge, and no data definitions.
+A pattern is a key of 256 bits (position 0 reserved). A 1 in the pattern means the stored bit at that position is the inverse of the answer. It does not reorder anything. It contains no questions, no domain knowledge, and no data definitions.
 
-A question can be framed positively or negatively — the sender decides. A 1 bit always means yes to however the question is framed. Without the pattern, the question key, AND the framing direction — the data is uninterpretable. This is by design.
+A question can be worded positively or negatively; the sender decides. An answer of 1 always means yes to the question as worded. Reading a file needs both the pattern and the question list.
 
 | **CORE PRINCIPLE** | For patterns 17–255: OH2M owns the positional ordering. Senders own the meaning. A 1 or 0 in the data can mean yes, no, not-yes, or not-no depending on question framing. The standard never picks sides on what implementer questions should be. |
 | --- | --- |
@@ -297,25 +297,7 @@ Bit positions in a Layer 2 block are numbered 0–255. Position 0 is permanently
 Position 0 is reserved as a structural safety slot, inspired by IPv4 address reservation patterns. For version v0.1.1, position 0 is reserved-and-unused. Future specification amendments may assign a metadata or version signal to position 0; in the meantime, it must remain set to 0.
 
 ### **The V Flag (Inversion)**
-The V flag is a per-question metadata flag (capital `V`, short for "inVert") specified in the question definition. The V flag decouples human-readable question text from physical bit storage. When the V flag is set to `true` for a question, the stored bit is the logical inverse of the natural answer.
-*   **Encoding Rule**: The encoder applies the V flag inversion before writing the bit: if the user's natural answer is "yes" (1), and V is set, the encoder writes `0` to the on-disk bit. If the natural answer is "no" (0), the encoder writes `1`.
-*   **Decoding Rule**: The decoder reads the stored bit and applies the V flag inversion before presenting the decoded answer: if the stored bit is `0` and V is set, the decoded answer is presented as "yes" (1).
-*   **Question Text Rule**: The human-readable question text is never modified or inverted by the V flag. Only the physical storage is affected.
-*   **Mask Interaction**: The V flag applies only to answered slots where the mask bit is `1`. If the mask bit for a slot is `0`, the slot is ignored entirely, and the V flag has no effect.
-
-### **Usage Guidance**
-The choice to apply the V flag is entirely up to question authors and is permissive. Authors typically use the V flag to maintain consistent bit polarity across an entire pattern (for example, ensuring that a 1 bit always represents a "notable condition or risk presence" and a 0 bit represents the "baseline or healthy state"), regardless of whether a question is phrased in a positive or negative way.
-
-### **Worked Example**
-Consider a question defined at bit position 47:
-*   **Question**: *Do you exercise regularly?*
-*   **Position**: 47
-*   **V flag**: `true` (applied by the author to ensure a `1` bit stored represents the risk/notable condition "does not exercise regularly", keeping 0 as the healthy baseline).
-
-Round-trip behavior:
-1.  **User Answer**: The user answers "yes" to "Do you exercise regularly?".
-2.  **Encoding**: The user's natural answer is `1` (yes). Because `v: true`, the encoder inverts this value: `1` XOR `1` = `0`. The bit stored at position 47 is `0`.
-3.  **Decoding**: The importer reads the bit at position 47, which is `0`. Observing that `v: true` for this slot, the decoder inverts it back: `0` XOR `1` = `1`. The decoded answer is correctly presented to the application as "yes" (1).
+Some question files mark questions with a V flag. It is an authoring note about which answers are notable. **It is not used in encoding or decoding.** The only inversion comes from the pattern, as described in 4.12.
 
 ## **4.9 The OH2M Open Reference Questions — Patterns 1–16**
 
@@ -359,6 +341,52 @@ The mask is the mechanism for conditional logic. Apps activate relevant question
 For patterns 17–255, OH2M takes no position on what questions are asked, how they are framed, or what domains they cover. The standard defines only the positional ordering of the 255 bit slots.
 
 A question can be framed any way the sender chooses. The sender and receiver share the question key privately. OH2M carries the bits — the sender and receiver own the meaning.
+
+## **4.12 Decoding Rule and Worked Example**
+
+For each position whose mask bit is 1:
+
+*   **To encode:** stored bit = answer XOR pattern bit (yes = 1, no = 0).
+*   **To decode:** answer = stored bit XOR pattern bit.
+
+In words: where the pattern has a 1, flip the bit. Where it has a 0, leave it. Ignore positions whose mask bit is 0, whatever they contain. In the `bits` line, a 255-character string starts at position 1.
+
+The example below is the File Generator's starting example at oh2m.org, dated 2026-12-23. It answers three questions from Pattern 1 (Cardiovascular).
+
+| **Position** | **Question** | **Answer** | **Pattern bit** | **Stored bit** |
+| --- | --- | --- | --- | --- |
+| 1 | Have you been diagnosed with hypertension (high blood pressure) by a healthcare professional? | Yes (1) | 0 | 1 |
+| 2 | Have you been diagnosed with coronary artery disease (narrowed heart arteries) by a healthcare professional? | No (0) | 1 | 1 |
+| 3 | Have you been diagnosed with heart attack (myocardial infarction) by a healthcare professional? | Yes (1) | 0 | 1 |
+
+All three stored bits are 1, but the second answer is No.
+
+```
+---oh2m-v0.1.1---
+[LAYER:1]
+name: Alex Johnson
+date: 2026-12-23
+activity: running
+distance_miles: 6.21
+pace_min_per_mile: 8.44
+heart_rate_avg_bpm: 142
+goal: sub-51 minute 10k by next month
+weight_lbs: 172
+blood_pressure: 118/76
+[/LAYER:1]
+[LAYER:2]
+manifest: 4000000000000000000000000000000000000000000000000000000000000000
+chunk: 1  pattern: 1
+mask: 7000000000000000000000000000000000000000000000000000000000000000
+bits: 111011100001000011110000100011010110011110100111010011100110101011010111111110000101001001011100110001000001110011110010101100000100101010110111100010100001000111000100100001010011110001010011001010100010010110000011011001111110001110000111011000101100011  (255 bits)
+[/LAYER:2]
+[LAYER:3]
+sha256: 8b59ac099df4f08803e0c52ecef590185e93a54c2777da129de8f8da956c74e7
+[/LAYER:3]
+---oh2m-end---
+```
+
+The manifest (`4000…`) declares pattern 1. The mask (`7000…`) marks positions 1 to 3 as answered. The bits begin `111`. A program that reads Yes, No, Yes from this file has decoded it correctly.
 
 # **5. Layer 3 — The Hash**
 
@@ -422,12 +450,12 @@ An LLM encountering a Layer 3 hash signal it cannot decode:
 
 The OH2M standard defines 255 positional patterns numbered 1–255. Each pattern is a 16x16 binary grid (256 positions, position 0 reserved) that determines the ordering of the 255 question slots.
 
-Each pixel in the 16x16 grid is either 1 (positive framing) or 0 (negative framing) for that question slot position. The pixel value determines how the question at that slot is framed — not what the question is.
+Each pixel in the 16x16 grid is either 1 or 0 for that position:
 
-| **Pixel value** | **Question framing** | **Data bit 1 means** |
+| **Pattern bit** | **Stored bit** | **A stored 1 means** |
 | --- | --- | --- |
-| 1 | Positive — Do you have X? | Yes, I have X |
-| 0 | Negative — Do you NOT have X? | Yes, I do not have X |
+| 0 | Same as the answer | Yes |
+| 1 | Inverse of the answer | No |
 
 ## **7.2 Pattern Generation Seed**
 
@@ -441,7 +469,7 @@ This seed is published so anyone can verify the patterns were generated transpar
 
 Patterns are published in three formats in the OH2M spec repository:
 
-*   `patterns.json` — Authoritative data file for developers containing the 255 positional permutations.
+*   `patterns.json` — Authoritative data file for developers containing the 255 patterns.
 *   `pattern-001.png` through `pattern-255.png` — 16x16 visual representations.
 *   `open-reference-preview.png` — All 16 open reference patterns on one sheet.
 
@@ -461,7 +489,7 @@ Each pattern object inside `patterns` has the following schema:
 *   `id` (integer): The pattern index (1–255).
 *   `range` (string): The scope category (`"open-reference"` or `"implementer"`).
 *   `fingerprint` (string): A unique 64-bit hex fingerprint for the pattern.
-*   `bits` (array of integers): A 256-element array of bits (`0` or `1`). Index `0` is always `0` (reserved). Positions `1` through `255` represent the framing of each question slot.
+*   `bits` (array of integers): A 256-element array of bits (`0` or `1`). Index `0` is always `0` (reserved). Positions `1` through `255` say whether each position is stored inverted.
 
 ### **Question-Level Schema (YAML format)**
 Open reference questions (patterns 1–16) are maintained under `/open-questions/` as YAML files. Each file contains a header block and an ordered flat list of exactly 255 question entries.
@@ -473,7 +501,7 @@ Open reference questions (patterns 1–16) are maintained under `/open-questions
 *   `status` (string): Ratification state (typically `"DRAFT"`).
 *   `authored_by` (string): Authorship credit.
 *   `last_revised` (string): Date of last revision.
-*   `polarity_note` (string): Guidance on V flag usage.
+*   `polarity_note` (string): Authoring note on V flags, which do not affect decoding.
 *   `ratification` (string): Review status details.
 *   `scope_exclusions` (array of strings): Specific clinical areas explicitly excluded from the question set.
 
@@ -618,7 +646,7 @@ The Layer 2 field in an Open Heart File is a general-purpose 256-bit container. 
 A Layer 2 block can be visualized as a 16x16 grid of cells, representing the 256 bits. This grid is identical for all implementers; what changes is the contract between the sender and receiver defining the meaning of the cells. The static-question contract is one valid choice (and the one community-ratified for patterns 1–16), but other contracts are equally valid for patterns 17–255.
 
 ## **A.2 Static-Question Mode Is Not Universal**
-The V flag for bit inversion, the mask field designating answered/unanswered slots, the question-numbering convention (1–255), and the position-0 reservation are all properties of the **static-question mode** used by the open reference patterns 1–16.
+Pattern inversion, the mask field designating answered/unanswered slots, the question-numbering convention (1–255), and the position-0 reservation are all properties of the **static-question mode** used by the open reference patterns 1–16.
 
 Implementers using patterns 17–255 are free to define alternative contracts where the 256 bits, the mask, and position 0 are interpreted differently (e.g., as hashes, timeline streams, or path coordinates in a decision tree). The OH2M file format guarantees that the bits are carried faithfully from sender to receiver; the semantic encoding of those bits is defined entirely by the implementer's published contract.
 

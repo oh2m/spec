@@ -25,7 +25,7 @@ test("the README sample is valid", () => {
 
 test("the full sample in the spec is valid", () => {
   const spec = read("../../spec/OH2M-Specification-v0.1.1.md").replaceAll("`", "");
-  const sample = [...spec.matchAll(new RegExp(FILE, "g"))].map((m) => m[0]).find((s) => s.includes("name: "));
+  const sample = [...spec.matchAll(new RegExp(FILE, "g"))].map((m) => m[0]).find((s) => s.includes("chunk: 2"));
   const result = parseOH2M(sample);
   assert.deepEqual(result.errors, []);
   assert.equal(result.layer2.chunks.length, 2);
@@ -71,4 +71,13 @@ test("sha256 matches node:crypto", () => {
   for (const s of ["", "abc", "é", "😀", "a".repeat(55), "a".repeat(56), "a".repeat(64), "a".repeat(1000)]) {
     assert.equal(sha256(s), nodeHash(s));
   }
+});
+
+test("the spec's worked example decodes to Yes, No, Yes", () => {
+  const spec = read("../../spec/OH2M-Specification-v0.1.1.md");
+  const sample = spec.slice(spec.indexOf("4.12 Decoding Rule")).match(FILE)[0];
+  const result = parseOH2M(sample);
+  assert.equal(result.status, "VALID");
+  assert.deepEqual(result.layer2.chunks[0].decodedValues, { 1: 1, 2: 0, 3: 1 });
+  assert.equal(sample.match(/sha256: (\w+)/)[1], nodeHash(sample.split("[LAYER:3]")[0]));
 });
