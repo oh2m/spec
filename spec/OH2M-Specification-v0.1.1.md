@@ -48,7 +48,18 @@ Layer 2 provides meaningful friction against casual scraping and automated inges
 
 ### **Layer 1 is as trustworthy as any text document.**
 
-Plain text can always be edited. What cannot be forged or silently altered is Layer 2 — the manifest and mask provide structural integrity — and Layer 3, which is cryptographically sealed.
+Plain text can always be edited, and so can the rest of the file. The Layer 2 manifest and mask, and a SHA-256 hash, help catch accidental damage and careless edits. Anyone who changes a file can recalculate them, so they do not prove who made it or that nobody altered it.
+
+### **What each layer protects.**
+
+| **Layer** | **Who can read it** | **What it is for** |
+| --- | --- | --- |
+| 1 | Anyone with the file | Open information |
+| 2, patterns 1–16 | Anyone with the file and the public question lists | A shared, open starting point |
+| 2, patterns 17–255 with private questions | Those who hold both the pattern and the matching question list | A shared codebook between sender and receiver |
+| 3 | Whoever holds the key, if the implementer encrypts it | Sensitive data and proof of origin |
+
+A private question list works like a codebook: the sender and receiver must agree on both the pattern and the questions, and two companies can use the same pattern with entirely different questions. This is not encryption. Someone who collects many files may learn something from repeated answer patterns. Data that must stay confidential belongs in Layer 3, encrypted. Proof of who created a file requires a cryptographic signature in Layer 3; OH2M does not yet define one.
 
 ### **255 binary questions form a compressed decision tree, not 255 independent splits.**
 
