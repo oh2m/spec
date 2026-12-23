@@ -158,6 +158,12 @@ export default function FileValidator() {
             <AlertCircle size={14} /> SUSPECT / TAMPERED
           </span>
         );
+      case "UNKNOWN_VERSION":
+        return (
+          <span className="badge badge-warning" style={{ gap: "0.25rem", fontSize: "0.85rem", padding: "0.375rem 0.75rem" }}>
+            <AlertCircle size={14} /> UNKNOWN VERSION
+          </span>
+        );
       case "INVALID":
       default:
         return (
