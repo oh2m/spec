@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import StartHere from "./components/StartHere";
 import FileValidator from "./components/FileValidator";
 import PatternExplorer from "./components/PatternExplorer";
 import FileGenerator from "./components/FileGenerator";
@@ -10,6 +11,12 @@ export default function App() {
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("theme") || "light";
   });
+
+  const tabsRef = useRef(null);
+  const openTab = (tab) => {
+    setActiveTab(tab);
+    tabsRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (theme === "dark") {
@@ -116,8 +123,10 @@ export default function App() {
         </ul>
       </section>
 
+      <StartHere onOpenTab={openTab} />
+
       {/* Navigation Tabs */}
-      <nav style={{
+      <nav ref={tabsRef} style={{
         display: "flex",
         borderBottom: "1px solid var(--border-color)",
         marginBottom: "2rem",
