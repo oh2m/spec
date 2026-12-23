@@ -147,7 +147,7 @@ An Open Heart File is a plain text file with the extension .oh2m, divided into t
 
 ## **2.3 Version Number**
 
-The first line of every file states the spec version it was written to, for example `---oh2m-v0.1.1---`.
+The first line of every file states the spec version it was written to, in the form `---oh2m-v<version>---`. For this specification the version is 0.1.1.
 
 *   Writers must put the version they followed in this line.
 *   Readers should check it before decoding. If a reader does not know the version, it should say so rather than assume that its own rules apply, especially for Layer 2.
