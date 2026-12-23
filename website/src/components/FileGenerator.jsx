@@ -400,7 +400,7 @@ export default function FileGenerator() {
         </div>
       </div>
 
-      <div className="grid-2" style={{ gridTemplateColumns: "1.1fr 0.9fr", alignItems: "start" }}>
+      <div className="grid-2" style={{ "--cols": "1.1fr 0.9fr", alignItems: "start" }}>
         
         {/* Left Column: Form Controls */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -888,7 +888,7 @@ export default function FileGenerator() {
 
         {/* Right Column: Code Generator Preview */}
         <div className="card" style={{ position: "sticky", top: "1.5rem", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-color)", paddingBottom: "1rem" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-color)", paddingBottom: "1rem" }}>
             <div>
               <h3 style={{ fontSize: "1.1rem", display: "flex", alignItems: "center", gap: "0.375rem" }}>
                 <Sparkles size={16} style={{ color: "var(--color-primary)" }} /> Live output preview

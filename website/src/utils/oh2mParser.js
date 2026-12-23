@@ -2,7 +2,7 @@
  * OH2M Parser & Validator Utility
  * Specifications: v0.1.1
  */
-import patternsData from "../patterns.json";
+import patternsData from "../patterns.json" with { type: "json" };
 
 // Helper to convert a 256-bit array to 64-char hex string (MSB-first)
 export function bitsToHexMSB(bitsArray) {
@@ -62,6 +62,41 @@ export function hexToBitsLSB(hexStr) {
     }
   }
   return bits;
+}
+
+const HEX_256 = /^[0-9a-f]{64}$/;
+
+// Patterns 1-16 use static-question mode: position 0 is reserved and each
+// chunk carries 255 bits. Implementer patterns (17-255) may define their own
+// use of position 0 and carry all 256 bits (spec Appendix A.3).
+const isOpenReference = (patternId) => patternId <= 16;
+
+// Length and character checks for every Layer 2 field. Without these a
+// truncated mask or bits string decodes as zeros and looks like real answers.
+function findFieldErrors(layer2) {
+  const errors = [];
+  if (layer2.declaredManifest) {
+    if (!HEX_256.test(layer2.declaredManifest)) {
+      errors.push(`Manifest must be 64 hex characters (found ${layer2.declaredManifest.length} characters).`);
+    }
+  }
+  if (layer2.chunks.length === 0) {
+    errors.push("Layer 2 has no chunks.");
+  }
+  layer2.chunks.forEach(chunk => {
+    const label = `Chunk ${chunk.chunkNumber} (pattern ${chunk.patternId})`;
+    if (chunk.patternId > 255) {
+      errors.push(`${label}: pattern must be between 1 and 255.`);
+    }
+    if (!HEX_256.test(chunk.maskHex)) {
+      errors.push(`${label}: mask must be 64 hex characters (found ${chunk.maskHex.length} characters).`);
+    }
+    const lengths = isOpenReference(chunk.patternId) ? [255] : [255, 256];
+    if (!/^[01]*$/.test(chunk.bitsStr) || !lengths.includes(chunk.bitsStr.length)) {
+      errors.push(`${label}: bits must be ${lengths.join(" or ")} characters of 0 and 1 (found ${chunk.bitsStr.length} characters).`);
+    }
+  });
+  return errors;
 }
 
 /**
@@ -148,10 +183,18 @@ export function parseOH2M(fileContent) {
     };
 
     let currentChunk = null;
+    let readingBits = false;
 
     for (let i = l2Start + 1; i < l2End; i++) {
       const line = lines[i];
       if (!line) continue;
+
+      // A bits value may wrap onto following lines
+      if (readingBits && currentChunk && /^[01]+(\s*\(.*\))?$/.test(line)) {
+        currentChunk.bitsStr += line.replace(/\s*\(.*\)/, "");
+        continue;
+      }
+      readingBits = false;
 
       if (line.startsWith("manifest:")) {
         l2Data.declaredManifest = line.replace("manifest:", "").trim().toLowerCase();
@@ -182,6 +225,7 @@ export function parseOH2M(fileContent) {
 
       if (line.startsWith("bits:") && currentChunk) {
         currentChunk.bitsStr = line.replace("bits:", "").trim().replace(/\s*\(.*\)/, ""); // Strip trailing text like (255 bits)
+        readingBits = true;
         continue;
       }
     }
@@ -189,6 +233,10 @@ export function parseOH2M(fileContent) {
     if (currentChunk) {
       l2Data.chunks.push(currentChunk);
     }
+
+    const fieldErrors = findFieldErrors(l2Data);
+    l2Data.wellFormed = fieldErrors.length === 0;
+    result.errors.push(...fieldErrors);
 
     // Recalculate Manifest to check consistency
     const manifestBitsMSB = new Array(256).fill(0);
@@ -224,8 +272,18 @@ export function parseOH2M(fileContent) {
       result.errors.push("Layer 2 declared manifest is missing.");
     }
 
-    // Decode chunks
     l2Data.chunks.forEach(chunk => {
+      if (!isOpenReference(chunk.patternId) || !HEX_256.test(chunk.maskHex)) return;
+      const bits = l2Data.endianness === "MSB" ? hexToBitsMSB(chunk.maskHex) : hexToBitsLSB(chunk.maskHex);
+      if (bits[0] === 1) {
+        l2Data.wellFormed = false;
+        result.errors.push(`Chunk ${chunk.chunkNumber} (pattern ${chunk.patternId}): mask position 0 is reserved and must be 0.`);
+      }
+    });
+
+    // Decode chunks. Malformed fields are never decoded: missing bits would
+    // read as answers the person didn't give.
+    if (l2Data.wellFormed) l2Data.chunks.forEach(chunk => {
       const maskBits = l2Data.endianness === "MSB" 
         ? hexToBitsMSB(chunk.maskHex) 
         : hexToBitsLSB(chunk.maskHex);
@@ -238,12 +296,13 @@ export function parseOH2M(fileContent) {
         defaultBits = patternsData.patterns[patternKey]?.bits || [];
       }
 
-      // Bits string has length 255. Bit at index s-1 corresponds to slot s.
+      // A 255-character string starts at slot 1; a 256-character one at slot 0.
+      const offset = chunk.bitsStr.length === 256 ? 0 : 1;
       for (let slot = 1; slot <= 255; slot++) {
         const isAnswered = maskBits[slot] === 1;
         if (isAnswered) {
           chunk.answeredSlots.push(slot);
-          const bitVal = parseInt(chunk.bitsStr[slot - 1], 10) || 0;
+          const bitVal = parseInt(chunk.bitsStr[slot - offset], 10) || 0;
           const patternBit = defaultBits[slot] !== undefined ? defaultBits[slot] : 0;
           // Decode by XORing the bit value with the pattern's default bit
           chunk.decodedValues[slot] = bitVal ^ patternBit;
@@ -272,7 +331,7 @@ export function parseOH2M(fileContent) {
   if (result.errors.length === 0) {
     result.isValid = true;
     result.status = "VALID";
-  } else if (result.layer1 && result.layer2 && !result.layer2.manifestValid) {
+  } else if (result.layer1 && result.layer2 && result.layer2.wellFormed && !result.layer2.manifestValid) {
     result.isValid = false;
     result.status = "SUSPECT"; // Parsable but manifest mismatch indicates tampering
   } else {
@@ -413,21 +472,7 @@ export function sha256(str) {
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
   ];
 
-  // Convert string to bytes
-  const bytes = [];
-  for (let i = 0; i < str.length; i++) {
-    const code = str.charCodeAt(i);
-    if (code < 128) {
-      bytes.push(code);
-    } else if (code < 2048) {
-      bytes.push((code >> 6) | 192);
-      bytes.push((code & 63) | 128);
-    } else {
-      bytes.push((code >> 12) | 224);
-      bytes.push(((code >> 6) & 63) | 128);
-      bytes.push((code & 63) | 128);
-    }
-  }
+  const bytes = new TextEncoder().encode(str);
 
   const words = [];
   const len = bytes.length;

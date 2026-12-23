@@ -78,7 +78,7 @@ export default function PatternExplorer() {
         </p>
       </div>
 
-      <div className="grid-2" style={{ gridTemplateColumns: "1fr 1.25fr", alignItems: "start" }}>
+      <div className="grid-2" style={{ "--cols": "1fr 1.25fr", alignItems: "start" }}>
         
         {/* Left Column: Explorer Selector */}
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: "1.25rem", maxHeight: "80vh", overflowY: "auto" }}>
@@ -196,7 +196,7 @@ export default function PatternExplorer() {
           {selectedPattern ? (
             <>
               {/* Header */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid var(--border-color)", paddingBottom: "1rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid var(--border-color)", paddingBottom: "1rem", flexWrap: "wrap", gap: "0.75rem" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
                     <span className="badge badge-primary" style={{ textTransform: "uppercase" }}>

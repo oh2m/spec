@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import FileValidator from "./components/FileValidator";
 import PatternExplorer from "./components/PatternExplorer";
 import FileGenerator from "./components/FileGenerator";
+import specUrl from "../../spec/OH2M-Specification-v0.1.1.md?url";
 import { Activity, Shield, FileText, Heart, Compass, PenTool, ExternalLink, Sun, Moon } from "lucide-react";
 
 export default function App() {
@@ -29,7 +30,9 @@ export default function App() {
         alignItems: "center",
         paddingBottom: "1.5rem",
         borderBottom: "1px solid var(--border-color)",
-        marginBottom: "2rem"
+        marginBottom: "2rem",
+        flexWrap: "wrap",
+        gap: "1rem"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <div style={{
@@ -80,12 +83,12 @@ export default function App() {
           </button>
 
           <a
-            href="../OH2M-Specification-v0.1.1.docx"
-            download
+            href={specUrl}
+            download="OH2M-Specification-v0.1.1.md"
             className="btn btn-secondary"
             style={{ padding: "0.4rem 0.8rem", fontSize: "0.8rem", gap: "0.375rem" }}
           >
-            <FileText size={14} /> Download Spec (DOCX)
+            <FileText size={14} /> Download Spec
           </a>
           <a
             href="https://github.com/oh2m/spec"
@@ -101,11 +104,16 @@ export default function App() {
       {/* Hero / Intro Section */}
       <section className="card" style={{ marginBottom: "2rem", backgroundColor: "var(--color-primary-light)", borderColor: "var(--color-primary-border)" }}>
         <h2 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-primary-hover)" }}>
-          <Activity size={18} /> Personal Health Data for AI — Safely
+          <Activity size={18} /> Personal Health Data for AI, on Your Terms
         </h2>
         <p style={{ color: "var(--text-main)", fontSize: "0.925rem", maxWidth: "800px" }}>
-          OH2M is the open standard for personal health and fitness data files. Built on three layers (Open metadata, Masked bit ciphers, and Cryptographic hashes), it allows individuals to feed structured health context directly into LLMs and coaching tools without exposing sensitive raw clinical history.
+          OH2M is an open file format for personal health and fitness data. You choose what goes in each layer, then share the file with an AI or a coaching tool.
         </p>
+        <ul style={{ color: "var(--text-main)", fontSize: "0.9rem", maxWidth: "800px", margin: "0.75rem 0 0 1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+          <li><strong>Layer 1</strong> is plain text. Anyone with the file can read it.</li>
+          <li><strong>Layer 2</strong> is coded, not encrypted. Anyone with the public spec can decode patterns 1–16.</li>
+          <li><strong>Layer 3</strong> is for data you encrypt yourself. Put anything truly sensitive there.</li>
+        </ul>
       </section>
 
       {/* Navigation Tabs */}
@@ -113,7 +121,8 @@ export default function App() {
         display: "flex",
         borderBottom: "1px solid var(--border-color)",
         marginBottom: "2rem",
-        gap: "1.5rem"
+        flexWrap: "wrap",
+        gap: "0 1.5rem"
       }}>
         <button
           onClick={() => setActiveTab("explorer")}
@@ -192,6 +201,8 @@ export default function App() {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
+        flexWrap: "wrap",
+        gap: "0.75rem",
         fontSize: "0.8rem",
         color: "var(--text-muted)"
       }}>
